@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@keyframes floatBox {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes floatShadow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(0.92);
+    opacity: 0.35;
+  }
+}
+
+.perspective-stage {
+  perspective: 1400px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.animate-float-box {
+  animation: floatBox 3.8s ease-in-out infinite;
+}
+
+.animate-float-shadow {
+  animation: floatShadow 3.8s ease-in-out infinite;
+}
+
+/* Biomon-inspired subtle 3D spatial chamber */
+.arcade-spatial-bg {
+  background:
+    radial-gradient(ellipse 75% 48% at 50% 28%, rgba(79, 70, 229, 0.14), transparent 72%),
+    radial-gradient(ellipse 55% 40% at 50% 62%, rgba(56, 189, 248, 0.07), transparent 75%),
+    linear-gradient(180deg, #0d121f 0%, #101728 48%, #0a0e18 100%);
+}
+
+.arcade-spatial-floor {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: -12%;
+  height: 58%;
+  pointer-events: none;
+  transform: perspective(700px) rotateX(72deg);
+  transform-origin: bottom center;
+  background-image:
+    linear-gradient(to right, rgba(129, 140, 248, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(129, 140, 248, 0.14) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 68% 68% at 50% 65%, rgba(0, 0, 0, 0.85) 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(
+    ellipse 68% 68% at 50% 65%,
+    rgba(0, 0, 0, 0.85) 0%,
+    transparent 78%
+  );
+}

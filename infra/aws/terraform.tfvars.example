@@ -1,0 +1,4 @@
+aws_region        = "eu-central-1"
+vault_bucket_name = "cloud-retro-arcade-vault-685527429900"
+github_repo       = "ArdaDemirr/Cloud-Term-Project"
+callback_url      = "https://cloud-retro-arcade-api-placeholder.a.run.app"

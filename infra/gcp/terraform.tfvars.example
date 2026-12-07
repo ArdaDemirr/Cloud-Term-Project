@@ -1,0 +1,8 @@
+project_id      = "project-1d672cc6-fad9-4ed4-a0e"
+project_number  = "320457629238"
+region          = "europe-west1"
+github_repo     = "ArdaDemirr/Cloud-Term-Project"
+entra_client_id = "40d2a777-1f91-4ec9-b4df-432468496662"
+aws_region      = "eu-central-1"
+s3_bucket_name  = "cloud-retro-arcade-vault-685527429900"
+container_image = "europe-west1-docker.pkg.dev/project-1d672cc6-fad9-4ed4-a0e/cloud-retro-arcade/api:latest"

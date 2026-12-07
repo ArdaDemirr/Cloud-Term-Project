@@ -1,0 +1,95 @@
+name: PR Checks & Terraform Plan
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+env:
+  AWS_REGION: eu-central-1
+  GCP_PROJECT_ID: project-1d672cc6-fad9-4ed4-a0e
+  GCP_PROJECT_NUMBER: "320457629238"
+  GCP_REGION: europe-west1
+
+jobs:
+  test-lambda-and-backend:
+    name: Test Lambda & Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Lambda unit tests
+        working-directory: lambda/rom_processor
+        run: |
+          pip install pytest boto3
+          pytest -v
+
+      - name: Run Backend unit tests
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          pytest -v
+
+  build-frontend:
+    name: Build Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Type-check & build React app
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build
+
+  terraform-plan:
+    name: Terraform Plan (AWS & GCP via OIDC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::685527429900:role/github-actions-cloud-retro-arcade
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Format, Validate & Plan (AWS)
+        working-directory: infra/aws
+        run: |
+          terraform fmt -check
+          terraform init
+          terraform validate
+          terraform plan -no-color
+
+      - name: Authenticate to GCP via Workload Identity (OIDC)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/${{ env.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-actions-pool/providers/github-provider
+          service_account: github-actions-deployer@${{ env.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+
+      - name: Terraform Format, Validate & Plan (GCP)
+        working-directory: infra/gcp
+        run: |
+          terraform fmt -check
+          terraform init
+          terraform validate
+          terraform plan -no-color

@@ -1,0 +1,98 @@
+name: Deploy Multi-Cloud Stack (OIDC)
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-central-1
+  GCP_PROJECT_ID: project-1d672cc6-fad9-4ed4-a0e
+  GCP_PROJECT_NUMBER: "320457629238"
+  GCP_REGION: europe-west1
+
+jobs:
+  deploy:
+    name: Deploy AWS + GCP + Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::685527429900:role/github-actions-cloud-retro-arcade
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Authenticate to GCP via Workload Identity (OIDC)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/${{ env.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-actions-pool/providers/github-provider
+          service_account: github-actions-deployer@${{ env.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.GCP_REGION }}-docker.pkg.dev --quiet
+
+      - name: Terraform Apply (AWS)
+        working-directory: infra/aws
+        run: |
+          terraform init
+          terraform apply -auto-approve
+          AK=$(terraform output -raw s3_signer_access_key_id)
+          SK=$(terraform output -raw s3_signer_secret_access_key)
+          WS=$(terraform output -raw webhook_shared_secret)
+          echo "::add-mask::$AK"
+          echo "::add-mask::$SK"
+          echo "::add-mask::$WS"
+          {
+            echo "TF_VAR_aws_s3_access_key_id=$AK"
+            echo "TF_VAR_aws_s3_secret_access_key=$SK"
+            echo "TF_VAR_webhook_shared_secret=$WS"
+          } >> "$GITHUB_ENV"
+
+      - name: Ensure Artifact Registry exists & Push Backend Image
+        run: |
+          terraform -chdir=infra/gcp init
+          terraform -chdir=infra/gcp apply -target=google_artifact_registry_repository.arcade -auto-approve
+          IMAGE="${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/cloud-retro-arcade/api:${{ github.sha }}"
+          docker build -t "$IMAGE" ./backend
+          docker push "$IMAGE"
+          echo "TF_VAR_container_image=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Terraform Apply (GCP)
+        working-directory: infra/gcp
+        run: |
+          terraform apply -auto-approve
+          API_URL=$(terraform output -raw api_url)
+          echo "API_URL=$API_URL" >> "$GITHUB_ENV"
+
+      - name: Sync Cloud Run Callback URL to AWS Secrets Manager
+        working-directory: infra/aws
+        run: terraform apply -auto-approve -var="callback_url=${{ env.API_URL }}"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build Frontend & Deploy to Firebase Hosting
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ env.API_URL }}
+          VITE_ENTRA_CLIENT_ID: 40d2a777-1f91-4ec9-b4df-432468496662
+          VITE_ENTRA_AUTHORITY: https://login.microsoftonline.com/common
+          VITE_ENTRA_SCOPE: api://40d2a777-1f91-4ec9-b4df-432468496662/access_as_user
+          VITE_GA_MEASUREMENT_ID: G-KWHH0PMKQB
+        run: |
+          npm install
+          npm run build
+          npx --yes firebase-tools@13 deploy --only hosting --project "${{ env.GCP_PROJECT_ID }}"

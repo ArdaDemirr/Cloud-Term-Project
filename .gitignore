@@ -98,3 +98,6 @@ desktop.ini
 *.swp
 *.swo
 *.log
+
+# Local dev preview storage
+.local_dev_data/
