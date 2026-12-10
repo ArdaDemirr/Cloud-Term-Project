@@ -4,7 +4,7 @@ A multi-cloud web application where authenticated users upload personal retro RO
 
 - **Live Web App (Firebase Hosting):** https://project-1d672cc6-fad9-4ed4-a0e.web.app
 - **Backend API (Google Cloud Run):** https://cloud-retro-arcade-api-w7brororza-ew.a.run.app
-- **Demo Video (<= 10 min):** _[Add Unlisted YouTube / OneDrive / Google Drive link after recording]_
+- **Demo Video (<= 10 min):** [Cloud Term Project — Abdurrahman Arda Demir (YouTube)](https://youtu.be/LHZVU6lLK8U)
 
 ---
 
@@ -157,7 +157,13 @@ All services were chosen to scale to zero or stay within Free Tier / Student & T
 | **Total** | **Well below the $30 limit** | **< $1.00** |
 
 ### Actual Cost Screenshots
-_[Insert AWS Billing / Budgets and Google Cloud Billing screenshots here after recording]_
+Both cloud accounts stayed at **$0.00 / ₺0.00** during development and demo recording, and `terraform destroy` is executed after recording to ensure zero ongoing charges.
+
+#### AWS Billing / Zero-Spend Budget ($0.00 used)
+![AWS Actual Cost](docs/aws-actual-cost.png)
+
+#### Google Cloud Billing (₺0.00 total cost)
+![GCP Actual Cost](docs/gcp-actual-cost.png)
 
 ---
 
